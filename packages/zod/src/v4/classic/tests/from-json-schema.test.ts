@@ -1308,3 +1308,43 @@ test("__proto__ annotation key reaches the registry", () => {
   expect(Object.prototype.hasOwnProperty.call(meta, "__proto__")).toBe(true);
   expect(meta.__proto__).toEqual({ custom: 1 });
 });
+
+test("minProperties and maxProperties constrain the number of keys", () => {
+  const schema = fromJSONSchema({
+    type: "object",
+    properties: { a: { type: "string" }, b: { type: "number" } },
+    minProperties: 1,
+    maxProperties: 2,
+  });
+  expect(schema.parse({ a: "x" })).toEqual({ a: "x" });
+  expect(schema.parse({ a: "x", b: 1 })).toEqual({ a: "x", b: 1 });
+  expect(() => schema.parse({})).toThrow();
+  expect(() => schema.parse({ a: "x", b: 1, c: true })).toThrow();
+});
+
+test("minProperties alone rejects objects below the threshold", () => {
+  const schema = fromJSONSchema({ type: "object", minProperties: 3 });
+  expect(schema.parse({ a: 1, b: 2, c: 3 })).toEqual({ a: 1, b: 2, c: 3 });
+  expect(() => schema.parse({ a: 1, b: 2 })).toThrow();
+});
+
+test("maxProperties alone rejects objects above the threshold", () => {
+  const schema = fromJSONSchema({ type: "object", maxProperties: 1 });
+  expect(schema.parse({ a: 1 })).toEqual({ a: 1 });
+  expect(schema.parse({})).toEqual({});
+  expect(() => schema.parse({ a: 1, b: 2 })).toThrow();
+});
+
+test("minProperties and maxProperties compose with additionalProperties: false", () => {
+  const schema = fromJSONSchema({
+    type: "object",
+    properties: { a: { type: "string" } },
+    required: ["a"],
+    additionalProperties: false,
+    minProperties: 1,
+    maxProperties: 1,
+  });
+  expect(schema.parse({ a: "x" })).toEqual({ a: "x" });
+  expect(() => schema.parse({ a: "x", b: 1 })).toThrow();
+  expect(() => schema.parse({})).toThrow();
+});
