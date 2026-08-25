@@ -527,6 +527,43 @@ function convertBaseSchema(schema: JSONSchema.JSONSchema, ctx: ConversionContext
             : schema.propertyNames;
         zodSchema = checkPropertyNames(zodSchema, convertSchema(keyJSONSchema as JSONSchema.JSONSchema, ctx));
       }
+
+      if (typeof schema.minProperties === "number") {
+        const min = schema.minProperties;
+        const baseSchema = zodSchema;
+        zodSchema = zodSchema.check((payload) => {
+          if (!isPlainObject(payload.value)) return;
+          if (Object.keys(payload.value).length >= min) return;
+          payload.issues.push({
+            origin: "object",
+            code: "too_small",
+            minimum: min,
+            inclusive: true,
+            input: payload.value,
+            inst: baseSchema,
+            continue: true,
+          });
+        });
+      }
+
+      if (typeof schema.maxProperties === "number") {
+        const max = schema.maxProperties;
+        const baseSchema = zodSchema;
+        zodSchema = zodSchema.check((payload) => {
+          if (!isPlainObject(payload.value)) return;
+          if (Object.keys(payload.value).length <= max) return;
+          payload.issues.push({
+            origin: "object",
+            code: "too_big",
+            maximum: max,
+            inclusive: true,
+            input: payload.value,
+            inst: baseSchema,
+            continue: true,
+          });
+        });
+      }
+
       break;
     }
 
